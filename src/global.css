@@ -1,0 +1,170 @@
+@import "tailwindcss";
+@import "uniwind";
+
+html,
+body,
+#root {
+  min-height: 100%;
+  width: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  overflow-x: hidden;
+  background: var(--color-app-bg, #0b0e13);
+}
+
+@theme {
+  --color-app-bg: #0b0e13;
+  --color-app-surface: #10151c;
+  --color-app-panel: #131820;
+  --color-app-raised: #1a202a;
+  --color-app-border: #29313e;
+  --color-app-hairline: #222a36;
+  --color-app-text: #f5f6f8;
+  --color-app-muted: #94a3b8;
+  --color-app-accent: #f5b800;
+  --color-app-accent-foreground: #0b0e13;
+  --color-app-accent-soft: #29230f;
+  --color-app-login-glow: #29230f;
+  --color-app-login-grid: #222a36;
+  --color-app-green: #68d391;
+  --color-app-red: #ff8c82;
+  --color-app-cyan: #65dce8;
+  --color-app-purple: #a78bfa;
+  --color-app-orange: #ffb36b;
+  --color-squad-sheet: #141821;
+  --color-squad-divider: #262d3d;
+  --color-squad-text: #f8fafc;
+  --color-squad-muted: #94a3b8;
+  --color-squad-purple: #a78bfa;
+  --color-squad-green: #34d399;
+  --color-squad-ready-bg: rgb(16 185 129 / 16%);
+  --color-squad-ready-border: rgb(16 185 129 / 35%);
+  --color-squad-ready-text: #34d399;
+  --color-squad-progress-empty: #262d3d;
+  --color-squad-captain-bg: #202638;
+  --color-squad-captain-border: #8b5cf6;
+  --color-squad-captain-text: #f8fafc;
+  --color-squad-leader-bg: rgb(139 92 246 / 22%);
+  --color-squad-leader-text: #c4b5fd;
+  --color-squad-selected-bg: rgb(16 185 129 / 10%);
+  --color-squad-selected-border: #10b981;
+  --color-squad-selected-check: #10b981;
+  --color-squad-unselected-bg: #1a202c;
+  --color-squad-unselected-border: #2d3748;
+  --color-squad-empty-bg: rgb(139 92 246 / 8%);
+  --color-squad-empty-border: #7c3aed;
+  --color-squad-empty-icon-bg: rgb(139 92 246 / 20%);
+  --color-squad-empty-icon: #a78bfa;
+  --color-squad-trash-bg: rgb(239 68 68 / 12%);
+  --color-squad-trash-border: rgb(239 68 68 / 35%);
+  --color-squad-trash-icon: #f87171;
+  --color-squad-cta-bg: #10a361;
+  --color-squad-cta-text: #ffffff;
+}
+
+@layer theme {
+  :root {
+    @variant dark {
+      --color-app-bg: #0b0e13;
+      --color-app-surface: #10151c;
+      --color-app-panel: #131820;
+      --color-app-raised: #1a202a;
+      --color-app-border: #29313e;
+      --color-app-hairline: #222a36;
+      --color-app-text: #f5f6f8;
+      --color-app-muted: #94a3b8;
+      --color-app-accent: #f5b800;
+      --color-app-accent-foreground: #0b0e13;
+      --color-app-accent-soft: #29230f;
+      --color-app-login-glow: #29230f;
+      --color-app-login-grid: #222a36;
+      --color-app-green: #68d391;
+      --color-app-red: #ff8c82;
+      --color-app-cyan: #65dce8;
+      --color-app-purple: #a78bfa;
+      --color-app-orange: #ffb36b;
+      --color-squad-sheet: #141821;
+      --color-squad-divider: #262d3d;
+      --color-squad-text: #f8fafc;
+      --color-squad-muted: #94a3b8;
+      --color-squad-purple: #a78bfa;
+      --color-squad-green: #34d399;
+      --color-squad-ready-bg: rgb(16 185 129 / 16%);
+      --color-squad-ready-border: rgb(16 185 129 / 35%);
+      --color-squad-ready-text: #34d399;
+      --color-squad-progress-empty: #262d3d;
+      --color-squad-captain-bg: #202638;
+      --color-squad-captain-border: #8b5cf6;
+      --color-squad-captain-text: #f8fafc;
+      --color-squad-leader-bg: rgb(139 92 246 / 22%);
+      --color-squad-leader-text: #c4b5fd;
+      --color-squad-selected-bg: rgb(16 185 129 / 10%);
+      --color-squad-selected-border: #10b981;
+      --color-squad-selected-check: #10b981;
+      --color-squad-unselected-bg: #1a202c;
+      --color-squad-unselected-border: #2d3748;
+      --color-squad-empty-bg: rgb(139 92 246 / 8%);
+      --color-squad-empty-border: #7c3aed;
+      --color-squad-empty-icon-bg: rgb(139 92 246 / 20%);
+      --color-squad-empty-icon: #a78bfa;
+      --color-squad-trash-bg: rgb(239 68 68 / 12%);
+      --color-squad-trash-border: rgb(239 68 68 / 35%);
+      --color-squad-trash-icon: #f87171;
+      --color-squad-cta-bg: #10a361;
+      --color-squad-cta-text: #ffffff;
+    }
+
+    @variant light {
+      --color-app-bg: #f4f6fa;
+      --color-app-surface: #e9edf4;
+      --color-app-panel: #ffffff;
+      --color-app-raised: #f0f3f7;
+      --color-app-border: #d3dae5;
+      --color-app-hairline: #e2e7ee;
+      --color-app-text: #1d2735;
+      --color-app-muted: #59677a;
+      --color-app-accent: #9a6b00;
+      --color-app-accent-foreground: #ffffff;
+      --color-app-accent-soft: #e8eaed;
+      --color-app-login-glow: #fff1cf;
+      --color-app-login-grid: #c4cedb;
+      --color-app-green: #20734b;
+      --color-app-red: #b42318;
+      --color-app-cyan: #087586;
+      --color-app-purple: #6941a5;
+      --color-app-orange: #9a4e00;
+      --color-squad-sheet: #ffffff;
+      --color-squad-divider: #e2e8f0;
+      --color-squad-text: #0f172a;
+      --color-squad-muted: #64748b;
+      --color-squad-purple: #5b2c91;
+      --color-squad-green: #059669;
+      --color-squad-ready-bg: #ecfdf3;
+      --color-squad-ready-border: #a7f3d0;
+      --color-squad-ready-text: #059669;
+      --color-squad-progress-empty: #e2e8f0;
+      --color-squad-captain-bg: #0f172a;
+      --color-squad-captain-border: transparent;
+      --color-squad-captain-text: #ffffff;
+      --color-squad-leader-bg: #1e293b;
+      --color-squad-leader-text: #e2e8f0;
+      --color-squad-selected-bg: #f3fbf6;
+      --color-squad-selected-border: #6ee7b7;
+      --color-squad-selected-check: #10b981;
+      --color-squad-unselected-bg: #ffffff;
+      --color-squad-unselected-border: #e2e8f0;
+      --color-squad-empty-bg: #f7f5fc;
+      --color-squad-empty-border: #a78bfa;
+      --color-squad-empty-icon-bg: #ede9fe;
+      --color-squad-empty-icon: #7c3aed;
+      --color-squad-trash-bg: #fef2f2;
+      --color-squad-trash-border: #fecaca;
+      --color-squad-trash-icon: #dc2626;
+      --color-squad-cta-bg: #0f172a;
+      --color-squad-cta-text: #ffffff;
+    }
+  }
+}

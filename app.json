@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "BGE Arena Web",
+    "slug": "bge-arena-web",
+    "platforms": ["web"],
+    "version": "1.0.0",
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": ["expo-router", "expo-font"],
+    "extra": {
+      "router": {}
+    }
+  }
+}

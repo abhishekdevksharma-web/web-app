@@ -143,13 +143,9 @@ export function AuthProvider({
     const restoreSession = async () => {
       try {
         await refreshSession();
-      } catch (error) {
+      } catch {
         if (!active) return;
-        if (error instanceof ApiError && error.status === 401) {
-          setNotice('');
-          return;
-        }
-        setNotice(error instanceof Error ? error.message : 'Unable to restore your session.');
+        setNotice('');
       } finally {
         if (active) setLoading(false);
       }

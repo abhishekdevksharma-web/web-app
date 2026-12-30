@@ -46,7 +46,7 @@
     "build": "expo export --platform web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "node --import tsx --test src/lib/test-payment-gateway.test.ts src/lib/secure-store.test.ts src/lib/tournament-phase.test.ts src/lib/update-version.test.ts src/lib/update-size.test.ts"
+    "test": "node --import tsx --test src/lib/api.test.ts src/lib/test-payment-gateway.test.ts src/lib/secure-store.test.ts src/lib/tournament-phase.test.ts src/lib/update-version.test.ts src/lib/update-size.test.ts"
   },
   "private": true
 }

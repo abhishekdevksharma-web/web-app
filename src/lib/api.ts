@@ -21,7 +21,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     : process.env.EXPO_PUBLIC_API_URL_PRODUCTION
   )?.trim().replace(/\/+$/, '');
   if (!baseUrl) {
-    throw new ApiError('Set EXPO_PUBLIC_API_URL_DEVELOPMENT or EXPO_PUBLIC_API_URL_PRODUCTION to the reachable BGE backend address.', 0);
+    throw new ApiError('The service is temporarily unavailable. Please try again later.', 0);
   }
 
   let response: Response;
@@ -37,7 +37,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
     });
   } catch {
-    throw new ApiError(`Cannot reach the BGE backend at ${baseUrl}. Check the server and device network.`, 0);
+    throw new ApiError('Unable to connect right now. Check your internet connection and try again.', 0);
   }
 
   if (response.status === 204) return undefined as T;
@@ -46,10 +46,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   try {
     payload = (await response.json()) as { error?: string } & Record<string, unknown>;
   } catch {
-    throw new ApiError('The backend returned an unreadable response.', response.status);
+    throw new ApiError('The service returned an unexpected response. Please try again.', response.status);
   }
   if (!response.ok) {
-    throw new ApiError(payload.error ?? 'The backend could not complete this request.', response.status);
+    throw new ApiError(
+      response.status >= 500
+        ? 'Something went wrong. Please try again later.'
+        : payload.error ?? 'The request could not be completed. Please try again.',
+      response.status,
+    );
   }
   return payload as T;
 }

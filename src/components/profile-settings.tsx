@@ -51,6 +51,7 @@ type TeamInvitations = {
   incoming: IncomingTeamInvitation[];
   outgoing: TeamInvitation[];
 };
+type TeamEntryMode = "invite" | "manual";
 
 type FocusedField =
   | "profileName"
@@ -61,6 +62,15 @@ type FocusedField =
   | "memberUid"
   | "invitePhone"
   | null;
+
+const DEFAULT_COUNTRY_CODE = "+91";
+
+function withDefaultCountryCode(value: string) {
+  const phone = value.trim();
+  if (!phone || phone === DEFAULT_COUNTRY_CODE || phone.startsWith("+")) return phone;
+  const digits = phone.replace(/\D/g, "");
+  return digits ? `${DEFAULT_COUNTRY_CODE}${digits}` : phone;
+}
 
 const themeOptions: {
   value: ThemePreference;
@@ -99,7 +109,7 @@ export function ProfileSettings({
   const [focusedField, setFocusedField] = useState<FocusedField>(null);
   const [profileEditing, setProfileEditing] = useState(false);
   const [profileName, setProfileName] = useState(user?.displayName ?? "");
-  const [profilePhone, setProfilePhone] = useState(user?.phone ?? "");
+  const [profilePhone, setProfilePhone] = useState(user?.phone ?? DEFAULT_COUNTRY_CODE);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
@@ -125,6 +135,7 @@ export function ProfileSettings({
   const [selfSaving, setSelfSaving] = useState(false);
   const [selfError, setSelfError] = useState("");
   const [memberFormOpen, setMemberFormOpen] = useState(false);
+  const [teamEntryMode, setTeamEntryMode] = useState<TeamEntryMode>("invite");
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [memberName, setMemberName] = useState("");
   const [memberUid, setMemberUid] = useState("");
@@ -135,7 +146,7 @@ export function ProfileSettings({
   const [memberError, setMemberError] = useState("");
   const [invitationError, setInvitationError] = useState("");
   const [invitationBusyIds, setInvitationBusyIds] = useState<Set<string>>(new Set());
-  const [invitePhone, setInvitePhone] = useState("");
+  const [invitePhone, setInvitePhone] = useState(DEFAULT_COUNTRY_CODE);
   const [copyError, setCopyError] = useState("");
   const [copiedEntry, setCopiedEntry] = useState<string | null>(null);
   const [themeSaving, setThemeSaving] = useState(false);
@@ -216,7 +227,7 @@ export function ProfileSettings({
   useEffect(() => {
     if (!profileEditing) {
       setProfileName(user?.displayName ?? "");
-      setProfilePhone(user?.phone ?? "");
+      setProfilePhone(user?.phone ?? DEFAULT_COUNTRY_CODE);
     }
   }, [profileEditing, user?.displayName, user?.phone]);
 
@@ -362,7 +373,8 @@ export function ProfileSettings({
 
   const saveProfile = async () => {
     const nextName = profileName.trim();
-    const nextPhone = profilePhone.trim();
+    const rawPhone = withDefaultCountryCode(profilePhone);
+    const nextPhone = rawPhone === DEFAULT_COUNTRY_CODE ? null : rawPhone || null;
     if (nextName.length < 2 || nextName.length > 60) {
       setProfileError("Name must be between 2 and 60 characters.");
       return;
@@ -444,7 +456,7 @@ export function ProfileSettings({
 
   const cancelProfileEdit = () => {
     setProfileName(user?.displayName ?? "");
-    setProfilePhone(user?.phone ?? "");
+    setProfilePhone(user?.phone ?? DEFAULT_COUNTRY_CODE);
     setProfileEditing(false);
     setProfileError("");
     setFocusedField(null);
@@ -457,9 +469,10 @@ export function ProfileSettings({
       selfEditing
     ) return;
     setEditingMemberId(null);
+    setTeamEntryMode("invite");
     setMemberName("");
     setMemberUid("");
-    setInvitePhone("");
+    setInvitePhone(DEFAULT_COUNTRY_CODE);
     setMemberError("");
     setInvitationError("");
     setTeamExpanded(true);
@@ -468,6 +481,7 @@ export function ProfileSettings({
 
   const openMemberForEdit = (member: TeamMember) => {
     setEditingMemberId(member.id);
+    setTeamEntryMode("manual");
     setMemberName(member.name);
     setMemberUid(member.uid);
     setMemberError("");
@@ -491,11 +505,12 @@ export function ProfileSettings({
   const closeMemberForm = () => {
     setMemberFormOpen(false);
     setEditingMemberId(null);
+    setTeamEntryMode("invite");
     setMemberName("");
     setMemberUid("");
     setMemberError("");
     setInvitationError("");
-    setInvitePhone("");
+    setInvitePhone(DEFAULT_COUNTRY_CODE);
     setFocusedField(null);
   };
 
@@ -548,7 +563,8 @@ export function ProfileSettings({
   };
 
   const sendTeamInvitation = async () => {
-    if (!/^\+[1-9][\d\s()-]{7,19}$/.test(invitePhone.trim())) {
+    const phone = withDefaultCountryCode(invitePhone);
+    if (!/^\+[1-9][\d\s()-]{7,19}$/.test(phone)) {
       setInvitationError("Enter the teammate’s number with country code, such as +91 98765 43210.");
       return;
     }
@@ -557,10 +573,11 @@ export function ProfileSettings({
     try {
       await request<TeamInvitation>("/api/player/team-invitations", {
         method: "POST",
-        body: { phone: invitePhone },
+        body: { phone },
       });
-      setInvitePhone("");
+      setInvitePhone(DEFAULT_COUNTRY_CODE);
       await refreshTeam();
+      closeMemberForm();
     } catch (error) {
       setInvitationError(messageFor(error, "Teammate request could not be sent."));
     } finally {
@@ -1157,17 +1174,85 @@ export function ProfileSettings({
 
           {memberFormOpen ? (
             <View className="mb-2.5 rounded-xl border border-app-border bg-app-surface p-3.5">
-              <Text className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-app-text">
+              <Text className="text-sm font-extrabold text-app-text">
                 {editingMemberId ? "Edit teammate" : "Add teammate"}
               </Text>
               {!editingMemberId ? (
                 <>
-                  <Text className="mb-1 text-[10px] font-bold uppercase tracking-wider text-app-muted">
-                    Friend on this app?
+                  <Text className="mt-1 text-xs leading-5 text-app-muted">
+                    Choose how to add a player to your squad.
+                  </Text>
+                  <View className="mt-3 flex-row gap-2">
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: teamEntryMode === "invite" }}
+                      className={`min-h-11 flex-1 items-center justify-center rounded-xl border px-2 ${
+                        teamEntryMode === "invite"
+                          ? "border-app-accent bg-app-accent"
+                          : "border-app-border bg-app-raised"
+                      }`}
+                      onPress={() => {
+                        setTeamEntryMode("invite");
+                        setMemberError("");
+                        setInvitationError("");
+                      }}
+                    >
+                      <View className="flex-row items-center gap-1.5">
+                        {teamEntryMode === "invite" ? (
+                          <AppIcon name="check" size={13} tone="background" />
+                        ) : null}
+                        <Text
+                          className={`text-center text-xs font-extrabold ${
+                            teamEntryMode === "invite"
+                              ? "text-app-accent-foreground"
+                              : "text-app-muted"
+                          }`}
+                        >
+                          Invite by phone
+                        </Text>
+                      </View>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: teamEntryMode === "manual" }}
+                      className={`min-h-11 flex-1 items-center justify-center rounded-xl border px-2 ${
+                        teamEntryMode === "manual"
+                          ? "border-app-accent bg-app-accent"
+                          : "border-app-border bg-app-raised"
+                      }`}
+                      onPress={() => {
+                        setTeamEntryMode("manual");
+                        setMemberError("");
+                        setInvitationError("");
+                      }}
+                    >
+                      <View className="flex-row items-center gap-1.5">
+                        {teamEntryMode === "manual" ? (
+                          <AppIcon name="check" size={13} tone="background" />
+                        ) : null}
+                        <Text
+                          className={`text-center text-xs font-extrabold ${
+                            teamEntryMode === "manual"
+                              ? "text-app-accent-foreground"
+                              : "text-app-muted"
+                          }`}
+                        >
+                          Add manually
+                        </Text>
+                      </View>
+                    </Pressable>
+                  </View>
+                </>
+              ) : null}
+
+              {!editingMemberId && teamEntryMode === "invite" ? (
+                <>
+                  <Text className="mb-1 mt-3 text-[10px] font-bold uppercase tracking-wider text-app-muted">
+                    Phone linked to their BGE account
                   </Text>
                   <View className="flex-row items-center gap-2">
                     <TextInput
-                      accessibilityLabel="Teammate mobile number"
+                      accessibilityLabel="Phone linked to teammate's BGE account"
                       autoCapitalize="none"
                       autoCorrect={false}
                       className={`min-h-11 min-w-0 flex-1 rounded-xl border bg-app-raised px-3.5 text-sm font-medium text-app-text ${
@@ -1186,89 +1271,97 @@ export function ProfileSettings({
                       returnKeyType="done"
                       value={invitePhone}
                     />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ disabled: memberSaving }}
-                      className={`min-h-11 min-w-[72px] items-center justify-center rounded-xl bg-app-accent px-3 ${
-                        memberSaving ? "opacity-60" : "active:opacity-80"
-                      }`}
-                      disabled={memberSaving}
-                      onPress={() => void sendTeamInvitation()}
-                    >
-                      <Text className="text-xs font-extrabold text-app-accent-foreground">
-                        {memberSaving ? "Sending…" : "Request"}
-                      </Text>
-                    </Pressable>
                   </View>
-                  <Text className="mt-1 text-[10px] leading-4 text-app-muted">
-                    Enter the number linked to their BGE account. They’ll confirm your squad request in their Profile.
+                  <Text className="mt-2 text-xs leading-5 text-app-muted">
+                    Enter the number on their BGE profile. When they accept, both players’ BGMI names and UIDs are added to each other’s squads—no UID entry needed.
                   </Text>
+                  {invitationError ? (
+                    <Text className="mt-2 text-xs leading-4 text-app-red">
+                      {invitationError}
+                    </Text>
+                  ) : null}
                 </>
               ) : null}
-              <Text className="mb-1 text-[10px] font-bold uppercase tracking-wider text-app-muted">
-                Player Name
-              </Text>
-              <TextInput
-                accessibilityLabel="Team member name"
-                autoCapitalize="words"
-                autoCorrect={false}
-                className={inputClass("memberName")}
-                maxLength={60}
-                onBlur={() => setFocusedField(null)}
-                onChangeText={setMemberName}
-                onFocus={() => setFocusedField("memberName")}
-                onSubmitEditing={() => memberUidInput.current?.focus()}
-                placeholder="Teammate's BGMI name"
-                placeholderTextColor={inputPlaceholderColor}
-                returnKeyType="next"
-                value={memberName}
-              />
-              <Text className="mb-1 mt-2.5 text-[10px] font-bold uppercase tracking-wider text-app-muted">
-                Player UID
-              </Text>
-              <TextInput
-                accessibilityLabel="Team member UID"
-                autoCapitalize="none"
-                autoCorrect={false}
-                className={inputClass("memberUid")}
-                maxLength={100}
-                onBlur={() => setFocusedField(null)}
-                onChangeText={setMemberUid}
-                onFocus={() => setFocusedField("memberUid")}
-                onSubmitEditing={() => void saveMember()}
-                placeholder="Teammate's UID"
-                placeholderTextColor={inputPlaceholderColor}
-                ref={memberUidInput}
-                returnKeyType="done"
-                value={memberUid}
-              />
-              {memberError ? (
-                <Text className="mt-2 text-xs leading-4 text-app-red">
-                  {memberError}
-                </Text>
+              {teamEntryMode === "manual" ? (
+                <>
+                  {!editingMemberId ? (
+                    <Text className="mb-3 mt-3 text-xs leading-5 text-app-muted">
+                      Add a teammate by BGMI name and UID without sending a BGE squad request.
+                    </Text>
+                  ) : null}
+                  <Text className="mb-1 text-[10px] font-bold uppercase tracking-wider text-app-muted">
+                    Player name
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Team member name"
+                    autoCapitalize="words"
+                    autoCorrect={false}
+                    className={inputClass("memberName")}
+                    maxLength={60}
+                    onBlur={() => setFocusedField(null)}
+                    onChangeText={setMemberName}
+                    onFocus={() => setFocusedField("memberName")}
+                    onSubmitEditing={() => memberUidInput.current?.focus()}
+                    placeholder="Teammate's BGMI name"
+                    placeholderTextColor={inputPlaceholderColor}
+                    returnKeyType="next"
+                    value={memberName}
+                  />
+                  <Text className="mb-1 mt-2.5 text-[10px] font-bold uppercase tracking-wider text-app-muted">
+                    BGMI UID
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Team member BGMI UID"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    className={inputClass("memberUid")}
+                    maxLength={100}
+                    onBlur={() => setFocusedField(null)}
+                    onChangeText={setMemberUid}
+                    onFocus={() => setFocusedField("memberUid")}
+                    onSubmitEditing={() => void saveMember()}
+                    placeholder="Teammate's UID"
+                    placeholderTextColor={inputPlaceholderColor}
+                    ref={memberUidInput}
+                    returnKeyType="done"
+                    value={memberUid}
+                  />
+                  {memberError ? (
+                    <Text className="mt-2 text-xs leading-4 text-app-red">
+                      {memberError}
+                    </Text>
+                  ) : null}
+                </>
               ) : null}
-              {invitationError ? (
-                <Text className="mt-2 text-xs leading-4 text-app-red">
-                  {invitationError}
-                </Text>
-              ) : null}
-              <View className="mt-3.5 flex-row gap-2.5">
+              <View className="mt-3.5 gap-2.5">
+                {teamEntryMode === "invite" && !editingMemberId ? (
+                  <Button
+                    className="w-full"
+                    disabled={memberSaving}
+                    label={memberSaving ? "Sending request…" : "Send squad request"}
+                    onPress={() => void sendTeamInvitation()}
+                  />
+                ) : (
+                  <Button
+                    className="w-full"
+                    disabled={memberSaving}
+                    label={memberSaving ? "Saving…" : editingMemberId ? "Save" : "Add to my squad"}
+                    onPress={() => void saveMember()}
+                  />
+                )}
                 <Button
-                  className="flex-1"
-                  disabled={memberSaving}
-                  label={
-                    memberSaving ? "Saving…" : editingMemberId ? "Save" : "Add"
-                  }
-                  onPress={() => void saveMember()}
-                />
-                <Button
-                  className="flex-1"
+                  className="w-full"
                   disabled={memberSaving}
                   label="Cancel"
                   onPress={closeMemberForm}
                   variant="secondary"
                 />
               </View>
+              {teamEntryMode === "invite" && !editingMemberId && memberError ? (
+                <Text className="mt-2 text-xs leading-4 text-app-red">
+                  {memberError}
+                </Text>
+              ) : null}
             </View>
           ) : null}
 

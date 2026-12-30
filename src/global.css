@@ -6,6 +6,7 @@ body,
 #root {
   min-height: 100%;
   width: 100%;
+  background-color: var(--color-app-bg, #0b0e13);
 }
 
 body {

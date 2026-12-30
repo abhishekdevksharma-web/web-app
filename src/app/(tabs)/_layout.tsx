@@ -27,13 +27,14 @@ function ArenaTabBar({
 }: BottomTabBarProps & { desktop: boolean }) {
   const insets = useSafeAreaInsets();
   const panelColor = useCSSVariable('--color-app-panel');
+  const pageColor = useCSSVariable('--color-app-bg');
 
   return (
     <View
       className={
         desktop
           ? 'h-full border-r border-app-border bg-app-surface px-4'
-          : 'w-full bg-transparent px-4 pt-2'
+          : 'w-full bg-app-bg px-4 pt-2'
       }
       style={
         desktop
@@ -44,7 +45,10 @@ function ArenaTabBar({
               paddingTop: Math.max(insets.top, 24),
               paddingBottom: Math.max(insets.bottom, 16),
             }
-          : { paddingBottom: Math.max(insets.bottom, 10) }
+          : {
+              backgroundColor: typeof pageColor === 'string' ? pageColor : '#0b0e13',
+              paddingBottom: Math.max(insets.bottom, 10),
+            }
       }
     >
       {desktop ? (
@@ -144,7 +148,7 @@ export default function PlayerTabsLayout() {
         tabBarPosition: desktop ? 'left' : 'bottom',
         tabBarStyle: desktop
           ? { width: 256, backgroundColor: 'transparent', borderRightWidth: 0 }
-          : { backgroundColor: 'transparent', borderTopWidth: 0 },
+          : { backgroundColor, borderTopWidth: 0 },
         sceneStyle: { backgroundColor },
       }}
     >

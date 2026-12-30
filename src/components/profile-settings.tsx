@@ -4,7 +4,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Clipboard from "expo-clipboard";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   Text,
   TextInput,
@@ -650,18 +649,12 @@ export function ProfileSettings({
   };
 
   const confirmRemoveMember = (member: TeamMember) => {
-    Alert.alert(
-      "Remove team member?",
-      `Remove ${member.name} from your team?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Remove",
-          style: "destructive",
-          onPress: () => void removeMember(member),
-        },
-      ],
-    );
+    if (
+      typeof window !== "undefined" &&
+      window.confirm(`Remove ${member.name} from your team?`)
+    ) {
+      void removeMember(member);
+    }
   };
 
   const chooseTheme = async (nextTheme: ThemePreference) => {

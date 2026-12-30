@@ -21,7 +21,6 @@ function AppNavigator() {
       <Stack.Protected guard={!loading && !user}>
         <Stack.Screen name="login" />
       </Stack.Protected>
-      <Stack.Screen name="phone-auth-callback" />
     </Stack>
   );
 }

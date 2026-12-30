@@ -10,14 +10,13 @@ import {
   View,
 } from "react-native";
 import { AppIcon, Page } from "../components/ui";
-import { PhoneEmailAuthModal } from "../components/phone-email-auth-modal";
-import { useAuth, type PhoneVerificationResult } from "../state/auth-state";
+import { useAuth } from "../state/auth-state";
 import { useCSSVariable } from "uniwind";
 
 type FieldName = "displayName" | "email" | "password" | null;
 
 export default function LoginScreen() {
-  const { signIn, signInWithPhone, signUp, notice, clearNotice } = useAuth();
+  const { signIn, signUp, notice, clearNotice } = useAuth();
   const muted = useCSSVariable("--color-app-muted");
   const appBackground = useCSSVariable("--color-app-bg");
   const appSurface = useCSSVariable("--color-app-surface");
@@ -35,7 +34,6 @@ export default function LoginScreen() {
   const [focusedField, setFocusedField] = useState<FieldName>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [phoneAuthOpen, setPhoneAuthOpen] = useState(false);
 
   const placeholderColor = typeof muted === "string" ? muted : "#94a3b8";
   const bgColor = typeof appBackground === "string" ? appBackground : "#0b0e13";
@@ -65,19 +63,6 @@ export default function LoginScreen() {
       setError(cause instanceof Error ? cause.message : "Unable to sign in.");
     } finally {
       setBusy(false);
-    }
-  };
-
-  const handlePhoneVerified = async (result: PhoneVerificationResult) => {
-    setBusy(true);
-    setError("");
-    try {
-      await signInWithPhone(result);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to sign in with this phone.");
-    } finally {
-      setBusy(false);
-      setPhoneAuthOpen(false);
     }
   };
 
@@ -421,32 +406,7 @@ export default function LoginScreen() {
           </Pressable>
         </View>
 
-        {/* Bottom Social Auth Block */}
-        {!creatingAccount ? (
-          <View className="mt-8">
-            <View className="mb-4 flex-row items-center">
-              <View className="h-px flex-1 bg-app-border" />
-              <Text className="mx-3 text-[11px] font-bold tracking-[2px] text-app-muted">
-                OR CONTINUE WITH
-              </Text>
-              <View className="h-px flex-1 bg-app-border" />
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy }}
-              className="mb-4 h-[54px] flex-row items-center justify-center rounded-2xl border border-app-border bg-app-panel active:bg-app-raised"
-              disabled={busy}
-              onPress={() => setPhoneAuthOpen(true)}
-            >
-              <AppIcon name="phone-outline" size={19} tone="accent" />
-              <Text className="ml-3 text-[15px] font-bold text-app-text">
-                Continue with phone
-              </Text>
-            </Pressable>
-
-          </View>
-        ) : (
+        {creatingAccount ? (
           <View className="mt-8 items-center">
             <Text className="text-center text-xs leading-5 text-app-muted">
               Already registered?{" "}
@@ -458,13 +418,8 @@ export default function LoginScreen() {
               </Text>
             </Text>
           </View>
-        )}
+        ) : null}
       </KeyboardAvoidingView>
-      <PhoneEmailAuthModal
-        onClose={() => setPhoneAuthOpen(false)}
-        onVerified={(result) => void handlePhoneVerified(result)}
-        visible={phoneAuthOpen}
-      />
     </Page>
   );
 }

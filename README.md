@@ -8,11 +8,10 @@ Copy `.env.example` to `.env` and set:
 
 - `EXPO_PUBLIC_API_URL_DEVELOPMENT` to the reachable backend URL used by the local web server.
 - `EXPO_PUBLIC_API_URL_PRODUCTION` to the deployed HTTPS backend URL used by the static web build.
-- `EXPO_PUBLIC_PHONE_EMAIL_CLIENT_ID` to the Phone.Email client ID used by the player app.
 
 The backend must allow the web app's origin in `ALLOWED_ORIGINS`. Never put backend secrets in these `EXPO_PUBLIC_*` values.
 
-Web phone sign-in uses Phone.Email's `sign_in_button_v1.js` widget and `phoneEmailListener`; the verified `user_json_url` is sent to the backend for validation. The callback page also supports Phone.Email's legacy access-token redirect flow.
+Players sign in with email and password. They can save an international-format mobile number in Profile without OTP verification; teammate invitations still use the saved number and require recipient approval.
 
 ## Run and build
 

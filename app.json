@@ -1,12 +1,19 @@
 {
   "expo": {
-    "name": "BGE Arena Web",
+    "name": "BGE Arena Web App",
+    "description": "The official BGE Arena player web app for tournaments, player profiles, and match updates.",
     "slug": "bge-arena-web",
     "platforms": ["web"],
     "version": "1.0.0",
     "userInterfaceStyle": "automatic",
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "name": "BGE Arena Web App | Tournaments & Player Profile",
+      "shortName": "BGE Arena",
+      "description": "The BGE Arena player web app to browse tournaments, manage your profile, and track matches.",
+      "favicon": "./assets/favicon-icon.png",
+      "themeColor": "#0b0e13",
+      "lang": "en-IN"
     },
     "plugins": ["expo-router", "expo-font"],
     "extra": {

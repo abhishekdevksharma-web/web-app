@@ -27,8 +27,7 @@ import {
   type TeamMember as CachedTeamMember,
   type TeamProfile as CachedTeamProfile,
 } from "../lib/team-cache";
-import { useAuth, type PhoneVerificationResult } from "../state/auth-state";
-import { PhoneEmailAuthModal } from "./phone-email-auth-modal";
+import { useAuth } from "../state/auth-state";
 import {
   usePreferences,
   type ThemePreference,
@@ -55,6 +54,7 @@ type TeamInvitations = {
 
 type FocusedField =
   | "profileName"
+  | "profilePhone"
   | "selfName"
   | "selfUid"
   | "memberName"
@@ -82,7 +82,7 @@ export function ProfileSettings({
 }: {
   onRefreshReady?: (refresh: () => Promise<void>) => void;
 }) {
-  const { user, request, updateProfile, linkPhone, signOut, notice } = useAuth();
+  const { user, request, updateProfile, signOut, notice } = useAuth();
   const {
     theme,
     setTheme,
@@ -99,6 +99,7 @@ export function ProfileSettings({
   const [focusedField, setFocusedField] = useState<FocusedField>(null);
   const [profileEditing, setProfileEditing] = useState(false);
   const [profileName, setProfileName] = useState(user?.displayName ?? "");
+  const [profilePhone, setProfilePhone] = useState(user?.phone ?? "");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
@@ -135,9 +136,6 @@ export function ProfileSettings({
   const [invitationError, setInvitationError] = useState("");
   const [invitationBusyIds, setInvitationBusyIds] = useState<Set<string>>(new Set());
   const [invitePhone, setInvitePhone] = useState("");
-  const [phoneAuthOpen, setPhoneAuthOpen] = useState(false);
-  const [phoneLinkError, setPhoneLinkError] = useState("");
-  const [phoneLinkSaving, setPhoneLinkSaving] = useState(false);
   const [copyError, setCopyError] = useState("");
   const [copiedEntry, setCopiedEntry] = useState<string | null>(null);
   const [themeSaving, setThemeSaving] = useState(false);
@@ -216,8 +214,11 @@ export function ProfileSettings({
   }, []);
 
   useEffect(() => {
-    if (!profileEditing) setProfileName(user?.displayName ?? "");
-  }, [profileEditing, user?.displayName]);
+    if (!profileEditing) {
+      setProfileName(user?.displayName ?? "");
+      setProfilePhone(user?.phone ?? "");
+    }
+  }, [profileEditing, user?.displayName, user?.phone]);
 
   useEffect(() => {
     const currentUserId = user?.id ?? null;
@@ -361,6 +362,7 @@ export function ProfileSettings({
 
   const saveProfile = async () => {
     const nextName = profileName.trim();
+    const nextPhone = profilePhone.trim();
     if (nextName.length < 2 || nextName.length > 60) {
       setProfileError("Name must be between 2 and 60 characters.");
       return;
@@ -368,7 +370,7 @@ export function ProfileSettings({
     setProfileSaving(true);
     setProfileError("");
     try {
-      await updateProfile(nextName);
+      await updateProfile(nextName, nextPhone || null);
       setProfileEditing(false);
       setFocusedField(null);
     } catch (error) {
@@ -442,6 +444,7 @@ export function ProfileSettings({
 
   const cancelProfileEdit = () => {
     setProfileName(user?.displayName ?? "");
+    setProfilePhone(user?.phone ?? "");
     setProfileEditing(false);
     setProfileError("");
     setFocusedField(null);
@@ -542,24 +545,6 @@ export function ProfileSettings({
     } finally {
       setMemberSaving(false);
     }
-  };
-
-  const handlePhoneVerified = async (result: PhoneVerificationResult) => {
-    setPhoneLinkSaving(true);
-    setPhoneLinkError("");
-    try {
-      await linkPhone(result);
-    } catch (error) {
-      setPhoneLinkError(messageFor(error, "Phone number could not be linked."));
-    } finally {
-      setPhoneLinkSaving(false);
-      setPhoneAuthOpen(false);
-    }
-  };
-
-  const beginPhoneLink = () => {
-    setPhoneLinkError("");
-    setPhoneAuthOpen(true);
   };
 
   const sendTeamInvitation = async () => {
@@ -776,13 +761,13 @@ export function ProfileSettings({
                 {user?.displayName ?? "Player"}
               </Text>
               <Text numberOfLines={1} className="mt-0.5 text-xs text-app-muted">
-                {user?.email ?? (user?.phone ? "Phone verified account" : "")}
+                {user?.email ?? ""}
               </Text>
             </View>
             <IconButton
               disabled={profileSaving || signingOut}
               hitSlop={4}
-              label={profileEditing ? "Cancel name edit" : "Edit display name"}
+              label={profileEditing ? "Cancel profile edit" : "Edit profile"}
               onPress={
                 profileEditing
                   ? cancelProfileEdit
@@ -802,51 +787,27 @@ export function ProfileSettings({
 
           <View className="mt-2.5 flex-row items-center gap-2">
             <View
-              className={`h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
-                user?.phone
-                  ? "border-app-green/25 bg-app-green/10"
-                  : "border-app-border bg-app-surface"
-              }`}
+              className="h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-app-border bg-app-surface"
             >
               <AppIcon
-                name={user?.phone ? "phone-check-outline" : "phone-outline"}
+                name="phone-outline"
                 size={15}
-                tone={user?.phone ? "green" : "muted"}
+                tone="muted"
               />
             </View>
             <View className="min-w-0 flex-1">
               <Text className="text-[9px] font-bold uppercase tracking-wider text-app-muted">
-                {user?.phone ? "Verified mobile" : "Mobile number"}
+                Mobile number
               </Text>
               <Text
                 numberOfLines={1}
                 selectable={Boolean(user?.phone)}
                 className="text-xs font-medium text-app-text"
               >
-                {user?.phone ?? "Link your number so teammates can find you"}
+                {user?.phone ?? "No number saved"}
               </Text>
             </View>
-            {!user?.phone ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: phoneLinkSaving }}
-                className={`min-h-9 shrink-0 justify-center rounded-lg bg-app-accent px-3 ${
-                  phoneLinkSaving ? "opacity-60" : "active:opacity-80"
-                }`}
-                disabled={phoneLinkSaving}
-                onPress={beginPhoneLink}
-              >
-                <Text className="text-[11px] font-extrabold text-app-accent-foreground">
-                  {phoneLinkSaving ? "Verifying…" : "Verify"}
-                </Text>
-              </Pressable>
-            ) : null}
           </View>
-          {phoneLinkError ? (
-            <Text className="mt-1.5 text-xs leading-4 text-app-red">
-              {phoneLinkError}
-            </Text>
-          ) : null}
 
           {/* Compact player summary pills */}
           {!profileEditing ? (
@@ -923,6 +884,28 @@ export function ProfileSettings({
                 returnKeyType="done"
                 value={profileName}
               />
+              <Text className="mb-1.5 mt-3 text-[11px] font-bold uppercase tracking-wider text-app-muted">
+                Mobile number
+              </Text>
+              <TextInput
+                accessibilityLabel="Mobile number"
+                autoCapitalize="none"
+                autoCorrect={false}
+                className={inputClass("profilePhone")}
+                keyboardType="phone-pad"
+                maxLength={24}
+                onBlur={() => setFocusedField(null)}
+                onChangeText={setProfilePhone}
+                onFocus={() => setFocusedField("profilePhone")}
+                onSubmitEditing={() => void saveProfile()}
+                placeholder="+91 98765 43210"
+                placeholderTextColor={inputPlaceholderColor}
+                returnKeyType="done"
+                value={profilePhone}
+              />
+              <Text className="mt-1 text-[10px] leading-4 text-app-muted">
+                Saved without OTP verification. Teammates can use this number to find your account.
+              </Text>
               {profileError ? (
                 <Text className="mt-2 text-xs leading-4 text-app-red">
                   {profileError}
@@ -1622,11 +1605,6 @@ export function ProfileSettings({
           </View>
         ) : null}
       </View>
-      <PhoneEmailAuthModal
-        onClose={() => setPhoneAuthOpen(false)}
-        onVerified={(result) => void handlePhoneVerified(result)}
-        visible={phoneAuthOpen}
-      />
     </>
   );
 }

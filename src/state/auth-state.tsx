@@ -20,11 +20,6 @@ export type AuthUser = {
   role: UserRole;
 };
 
-export type PhoneVerificationResult =
-  | { accessToken: string }
-  | { userJsonUrl: string }
-  | { nativeJwt: string };
-
 type SessionResponse = {
   user: AuthUser;
   accessToken: string;
@@ -38,10 +33,8 @@ type AuthContextValue = {
   notice: string;
   requiredRole: UserRole;
   signIn: (email: string, password: string) => Promise<void>;
-  signInWithPhone: (result: PhoneVerificationResult) => Promise<void>;
   signUp: (displayName: string, email: string, password: string) => Promise<void>;
-  updateProfile: (displayName: string) => Promise<void>;
-  linkPhone: (result: PhoneVerificationResult) => Promise<void>;
+  updateProfile: (displayName: string, phone: string | null) => Promise<void>;
   signOut: () => Promise<void>;
   clearNotice: () => void;
   request: <T>(
@@ -52,7 +45,6 @@ type AuthContextValue = {
 
 const REFRESH_TOKEN_KEY = 'bge.refresh-token';
 const REFRESH_LOCK_NAME = 'bge-auth-refresh';
-const PHONE_EMAIL_CLIENT_ID = process.env.EXPO_PUBLIC_PHONE_EMAIL_CLIENT_ID?.trim();
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
@@ -60,15 +52,6 @@ async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
     return await navigator.locks.request<Promise<T>>(REFRESH_LOCK_NAME, task);
   }
   return task();
-}
-
-function phoneVerificationBody(result: PhoneVerificationResult) {
-  if ('nativeJwt' in result) return { accessToken: result.nativeJwt };
-  if ('userJsonUrl' in result) return result;
-  if (!PHONE_EMAIL_CLIENT_ID) {
-    throw new Error('Phone verification is not configured for this web build.');
-  }
-  return { ...result, clientId: PHONE_EMAIL_CLIENT_ID };
 }
 
 export function AuthProvider({
@@ -172,21 +155,6 @@ export function AuthProvider({
     [requiredRole, storeSession],
   );
 
-  const signInWithPhone = useCallback(
-    async (result: PhoneVerificationResult) => {
-      const path = 'nativeJwt' in result
-        ? '/api/auth/phone-session'
-        : '/api/auth/phone-session-web';
-      const next = await apiRequest<SessionResponse>(path, {
-        method: 'POST',
-        body: phoneVerificationBody(result),
-        cookieSession: true,
-      });
-      await storeSession(next);
-    },
-    [storeSession],
-  );
-
   const signUp = useCallback(
     async (displayName: string, email: string, password: string) => {
       if (requiredRole !== 'PLAYER') throw new Error('Admin accounts are provisioned by the server owner.');
@@ -237,25 +205,10 @@ export function AuthProvider({
   );
 
   const updateProfile = useCallback(
-    async (displayName: string) => {
+    async (displayName: string, phone: string | null) => {
       const updatedUser = await request<AuthUser>('/api/player/profile', {
         method: 'PATCH',
-        body: { displayName },
-      });
-      const current = sessionRef.current;
-      if (!current) throw new ApiError('Sign in to continue.', 401);
-      const next = { ...current, user: updatedUser };
-      sessionRef.current = next;
-      setSessionState(next);
-    },
-    [request],
-  );
-
-  const linkPhone = useCallback(
-    async (result: PhoneVerificationResult) => {
-      const updatedUser = await request<AuthUser>('/api/player/phone', {
-        method: 'POST',
-        body: phoneVerificationBody(result),
+        body: { displayName, phone },
       });
       const current = sessionRef.current;
       if (!current) throw new ApiError('Sign in to continue.', 401);
@@ -274,15 +227,13 @@ export function AuthProvider({
       notice,
       requiredRole,
       signIn,
-      signInWithPhone,
       signUp,
       updateProfile,
-      linkPhone,
       signOut,
       clearNotice,
       request,
     }),
-    [clearNotice, linkPhone, loading, notice, request, requiredRole, session, signIn, signInWithPhone, signOut, signUp, updateProfile],
+    [clearNotice, loading, notice, request, requiredRole, session, signIn, signOut, signUp, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1132,7 +1132,7 @@ export function ProfileSettings({
                       {invitation.senderName} wants you on their squad
                     </Text>
                     <Text className="mt-1 text-[11px] leading-4 text-app-muted">
-                      Confirm to share your saved BGMI name and UID with this player.
+                      Confirm to add each other’s saved BGMI name and UID to both squads.
                     </Text>
                     <View className="mt-3 flex-row gap-2.5">
                       <Button

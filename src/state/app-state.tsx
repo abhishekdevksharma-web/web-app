@@ -25,6 +25,7 @@ export type AppState = {
   tournaments: Tournament[];
   joinedTournamentIds: string[];
   pendingPaymentTournamentIds: string[];
+  websiteSeededPendingPaymentTournamentIds: string[];
   paidTournamentIds: string[];
   registrationRosters: Record<string, TournamentRosterMember[]>;
   transactions: WalletTransaction[];
@@ -37,6 +38,7 @@ export const initialState: AppState = {
   tournaments: [],
   joinedTournamentIds: [],
   pendingPaymentTournamentIds: [],
+  websiteSeededPendingPaymentTournamentIds: [],
   paidTournamentIds: [],
   registrationRosters: {},
   transactions: [],
@@ -131,6 +133,8 @@ export function AppProvider({ children }: PropsWithChildren) {
         setState({
           ...dashboard,
           registrationRosters: dashboard.registrationRosters ?? {},
+          websiteSeededPendingPaymentTournamentIds:
+            dashboard.websiteSeededPendingPaymentTournamentIds ?? [],
         });
         loadedUserId.current = userId;
         lastSuccessfulLoadAt.current = Date.now();
@@ -272,6 +276,8 @@ export function AppProvider({ children }: PropsWithChildren) {
           pendingPaymentTournamentIds: current.pendingPaymentTournamentIds.filter(
             (tournamentId) => tournamentId !== id,
           ),
+          websiteSeededPendingPaymentTournamentIds:
+            current.websiteSeededPendingPaymentTournamentIds.filter((tournamentId) => tournamentId !== id),
           paidTournamentIds: current.paidTournamentIds.filter((tournamentId) => tournamentId !== id),
         };
       });
@@ -308,6 +314,8 @@ export function AppProvider({ children }: PropsWithChildren) {
         pendingPaymentTournamentIds: current.pendingPaymentTournamentIds.filter(
           (tournamentId) => tournamentId !== id,
         ),
+        websiteSeededPendingPaymentTournamentIds:
+          current.websiteSeededPendingPaymentTournamentIds.filter((tournamentId) => tournamentId !== id),
         paidTournamentIds: current.paidTournamentIds.includes(id)
           ? current.paidTournamentIds
           : [...current.paidTournamentIds, id],

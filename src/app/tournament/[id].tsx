@@ -65,6 +65,7 @@ export default function TournamentDetailsScreen() {
     tournaments,
     joinedTournamentIds,
     pendingPaymentTournamentIds,
+    websiteSeededPendingPaymentTournamentIds,
     paidTournamentIds,
     registrationRosters,
     joinTournament,
@@ -132,7 +133,12 @@ export default function TournamentDetailsScreen() {
   };
   const accent = accentColors[tournament.accent];
   const canJoin = tournamentStatus === 'Registration open' && !joined;
-  const canPay = tournamentStatus === 'Payment open' && joined && paymentPending;
+  const websiteSeededPayment = websiteSeededPendingPaymentTournamentIds.includes(tournament.id);
+  const canPay =
+    joined &&
+    paymentPending &&
+    (tournamentStatus === 'Payment open' ||
+      (websiteSeededPayment && tournamentStatus === 'Registration open'));
   const canCancelRegistration =
     joined && !paymentComplete && !['Live', 'Completed', 'Cancelled'].includes(tournamentStatus);
   const scheduleRows: { label: string; value: string | null }[] = [
@@ -630,7 +636,7 @@ export default function TournamentDetailsScreen() {
           variant="secondary"
         />
       ) : null}
-      {joined && paymentPending && tournamentStatus !== 'Payment open' ? (
+      {joined && paymentPending && !canPay ? (
         <Text className="mt-2 text-center text-xs text-app-muted">
           {tournamentStatus === 'Cancelled'
             ? 'The tournament was cancelled. No pending payment was taken.'
@@ -681,7 +687,9 @@ export default function TournamentDetailsScreen() {
               </View>
               <View className="mt-3 border-t border-app-hairline pt-3">
                 <Text className="text-xs leading-5 text-app-muted">
-                  Payment is available only in the scheduled payment window. The fee is deducted once after the server confirms payment.
+                  {websiteSeededPayment && tournamentStatus === 'Registration open'
+                    ? 'Your website registration created this individual entry. Payment is available during the registration window and is deducted once after server confirmation.'
+                    : 'Payment is available only in the scheduled payment window. The fee is deducted once after the server confirms payment.'}
                 </Text>
               </View>
             </View>
